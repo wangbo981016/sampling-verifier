@@ -14,6 +14,12 @@ Sampling Verifier 检查有限精度下的采样结果是否符合目标分布�
 | 不预先指定检查哪个 token 或结果组合，能自动发现吗？ | [学习事件，冻结后用独立样本复核](docs/events.zh-CN.md) |
 | 如何解释和复现失败？ | [判定结果、误差预算和历史数据回放](docs/validation.zh-CN.md) |
 
+## 端到端浮点与随机数误差
+
+[数学推导和 Lean 证明](docs/end_to_end.zh-CN.md) 分别处理浮点实现误差、随机数离散化误差、同 coin 错选率、相对误差及实际开区间网格，并给出自适应 CDF 的证明链。
+[800 组精确误差报告](examples/end_to_end/report.md) 覆盖两种网格。
+运行 `python3 -m tools.error_budget --check` 可以检查报告是否可重现。
+
 ## 黑盒验证如何自动发现偏差
 
 ```mermaid
@@ -89,3 +95,9 @@ python3 -m tools.audit verify out/cpu
 (cd theory && lake exe cache get)
 ./verify.sh --theory
 ```
+
+### 自适应 CDF 与随机数误差
+
+[误差界与随机位预算](docs/adaptive.md)补充了残余阈值的区间证明、逐 token
+相对误差的充分条件，以及按需追加随机位的精确有理数参考实现。
+其中硬件归约误差界仍是调用方需要证明的前提，不代表已认证任一设备算子。

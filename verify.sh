@@ -3,11 +3,14 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 lake --wfail build
-lake env leanchecker -v Model Check Observe Encode Selection Schedule GridCover Contract ExpInterval StreamCheck Events ReusableCDF Limits Specialize Floor
+lake env leanchecker -v Model Check Observe Encode Selection Schedule GridCover Contract ExpInterval StreamCheck Events ReusableCDF Limits Specialize Floor AdaptiveCDF EndToEnd ErrorBudget CertifiedAdaptive ScheduleBounds
 for f in examples/*/Witness.lean; do
     lake env lean "$f"
 done
 "${PYTHON:-python3}" -m unittest discover -s tests -v
+"${PYTHON:-python3}" -m tools.error_budget --check
+"${PYTHON:-python3}" -m tools.audit_proofs --check
+"${PYTHON:-python3}" examples/end_to_end/demo.py
 if [ "${1:-}" = "--theory" ]; then
     cd theory
     args=()

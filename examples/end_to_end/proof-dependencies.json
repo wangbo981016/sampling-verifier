@@ -1,0 +1,388 @@
+{
+  "allowed_foundation": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "theorems": {
+    "CertifiedAdaptive.add_radius": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.draw_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.draw_correct_on": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.draw_end_to_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.draw_end_to_end_on": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.draw_open_end_to_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.exactCDF_correct": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.exact_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.fast_sound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.fast_sound_on": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.initial_threshold": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.massPrefix_total": [
+      "propext"
+    ],
+    "CertifiedAdaptive.ownership_to_gap": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.owns_bounds": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.reduction_draw_correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.reduction_draw_correct_on": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.reduction_end_to_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.reduction_error": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.reduction_open_end_to_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.sample_sound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.sample_sound_on": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.total_nonnegative": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CertifiedAdaptive.universal_subbound_on": [],
+    "EndToEnd.compress_close": [],
+    "EndToEnd.count_as_sum": [
+      "propext"
+    ],
+    "EndToEnd.count_band": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.count_le": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.count_mono": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.coupling": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.crossing_band": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.dist_add": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.dist_bound": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.dist_scale": [
+      "propext"
+    ],
+    "EndToEnd.dist_triangle": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.hits_total": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.interval_error": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.l1_cap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.l1_end_to_end": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.l1_implementation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.l1_rng": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.l1_triangle": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.mismatch_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.mismatch_crosses": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_close": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_l1_total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_mismatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_prefix": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_token_implementation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_token_rng": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_token_total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.open_valid": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.relabel_disagreements": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.relabel_hits": [
+      "propext"
+    ],
+    "EndToEnd.sum_add": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.sum_const": [
+      "propext"
+    ],
+    "EndToEnd.sum_indicator": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.sum_mono": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.sum_mul": [
+      "propext"
+    ],
+    "EndToEnd.sum_positive": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.sum_swap": [
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.token_implementation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.token_quantization": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "EndToEnd.weights_total": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.ceilDiv_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.ceilLog2_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.ceiling_lipschitz": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.full_relative_budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.mismatch_bits_sufficient": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.mismatch_budget": [],
+    "ErrorBudget.missing_impossible": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.open_relative_budget": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.physical_scan": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.physical_to_grid": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.positive_atom": [],
+    "ErrorBudget.relative_bits_sufficient": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.requiredBits_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.shifted_bits_iff": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.tiny_hit_impossible": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.tiny_relative_impossible": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.tv_bits_sufficient": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ErrorBudget.tv_budget": [
+      "propext"
+    ],
+    "ErrorBudget.uniform_relative_budget": [
+      "propext"
+    ],
+    "ScheduleBounds.certified_contract": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ScheduleBounds.certified_distribution": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ScheduleBounds.certified_mismatch": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ScheduleBounds.normalized_certificate_distribution": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "ScheduleBounds.prefix_mono": [
+      "Quot.sound",
+      "propext"
+    ],
+    "ScheduleBounds.row_ideal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  }
+}
