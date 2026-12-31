@@ -14,6 +14,7 @@ Sampling Verifier 检查有限精度下的采样结果是否符合目标分布�
 | 不预先指定检查哪个 token 或结果组合，能自动发现吗？ | [学习事件，冻结后用独立样本复核](docs/events.zh-CN.md) |
 | 如何解释和复现失败？ | [判定结果、误差预算和历史数据回放](docs/validation.zh-CN.md) |
 | 实数语义下的采样定理与硬件无关误差界在哪里？ | [浏览 Mathlib 理论库](theory/Sampling.lean) |
+| 编译后的 CuTe DSL 与 Triton GPU PTX 算子如何做白盒验证并链接到数学真值？ | [浏览 Layer-1 PTX 白盒证明](proofs/) |
 
 ## 黑盒验证如何自动发现偏差
 
@@ -85,6 +86,21 @@ python3 -m tools.audit verify out/cpu
 - **投机配对、整数界与自适应验证布局**：`Sampling.Pairing`、`Sampling.Marginal`、`Sampling.IntegerBounds`、`Sampling.VerifyLayout`——整数高度树投机配对与目标边际分布守恒、32/64 位整数溢出与拒绝取模均匀性界、binary32 RNE 存活率单调性、排序键前缀封闭性，以及压缩 CSR 布局双射。
 
 白盒算子验证后端（CUDA/PTX、Triton、Ascend 等）可直接导入 `Sampling` 或具体的 `Sampling.*` 模块，将解码后的算子行为链接到上述分布误差、整数边界与布局不变量。
+
+## Layer-1 PTX 白盒验证套件
+
+[proofs/](proofs/) 目录收录了两套基于 Lean 4.37.0 与 [Lachesis `b8e726c`](https://github.com/builtin-pb/Lachesis/tree/b8e726c91b202bf1ec0018fac19bfa127c65c0a2) 构建的 Layer-1 PTX 白盒形式化证明：
+
+- **[proofs/deepinfer-cute-dsl/](proofs/deepinfer-cute-dsl/README.md)**（73 个 Lean 模块）：直接解码并端到端验证 NVIDIA Blackwell（`sm_103a`）DeepInfer CuTe DSL 融合算子（`sample.rn.ptx` 5,918 条指令、`verify.rn.ptx` 6,853 条指令），覆盖显式舍入卫生边界、CTA 扫描、Philox 拒绝取模与 `(seq, counter)` 流隔离、3-pass radix / Min-P 过滤、有符号 `int64` 高度树投机配对（`twoLevelPair_matches_pairing_paid`）、正权重排除与自适应 FP32 布局验证。
+- **[proofs/deepinfer-triton/](proofs/deepinfer-triton/README.md)**（9 个 Lean 模块，9,875 行）：直接解码并验证全部 11 个 Blackwell（`sm_103a`, `enable_fp_fusion=False`）DeepInfer Triton 算子实例化（`ptx_nofuse/*.ptx`），通过仓库内相对路径 `../../theory` 直接衔接 `Sampling.*` Layer-2 数学真值库，证明全部 11 个算子的 PTX 卫生性（精准隔离仅有的 2 处 `div.full.f32` 为显式假设）、普通采样端到端 TV 误差界与正权排除、投机校验目标边际守恒与双分支正目标权、多轮 Philox 流隔离、负例控制以及具体非空见证。
+
+```sh
+# 编译并执行 CuTe DSL 白盒证明（73 个模块统一 leanchecker -v 重放）
+(cd proofs/deepinfer-cute-dsl && lake exe cache get && ./check.sh)
+
+# 编译并执行 Triton 白盒证明（9 个模块 + ../../theory 统一 leanchecker -v 重放）
+(cd proofs/deepinfer-triton && lake exe cache get && ./check.sh)
+```
 
 ## 检查项目
 

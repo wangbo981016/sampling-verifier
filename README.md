@@ -14,6 +14,7 @@ Sampling Verifier checks whether a token sampler respects its probability distri
 | Can I discover which outcomes to test without choosing an event first? | [Learn an event and freeze it before confirmation](docs/events.md) |
 | What does a failure mean, and can I reproduce it? | [Read verdicts, choose budgets and replay recorded data](docs/validation.md) |
 | Where are the real-valued sampling laws and hardware-agnostic error bounds? | [Explore the Mathlib theory library](theory/Sampling.lean) |
+| How are compiled CuTe DSL and Triton GPU PTX kernels white-box verified against the math? | [Explore the Layer-1 PTX white-box proofs](proofs/) |
 
 ## How black-box event discovery works
 
@@ -85,6 +86,21 @@ The optional [Mathlib project](theory/) (Lean 4.37.0, exported from [theory/Samp
 - **Speculative pairing, integer bounds and adaptive verify layout**: `Sampling.Pairing`, `Sampling.Marginal`, `Sampling.IntegerBounds`, `Sampling.VerifyLayout` — height-tree speculative pairing and target-marginal preservation, 32-bit/64-bit integer and rejection-modulo uniformity bounds, binary32 RNE survival monotonicity, sort-key prefix closure, and packed CSR layout bijections.
 
 White-box kernel verification backends (CUDA/PTX, Triton, Ascend) can import `Sampling` or individual `Sampling.*` modules directly to connect decoded kernel behavior to these distributional, integer, and layout theorems.
+
+## Layer-1 white-box PTX proofs
+
+The [proofs/](proofs/) directory contains two complete Layer-1 white-box PTX verification bundles built on Lean 4.37.0 and [Lachesis `b8e726c`](https://github.com/builtin-pb/Lachesis/tree/b8e726c91b202bf1ec0018fac19bfa127c65c0a2):
+
+- **[proofs/deepinfer-cute-dsl/](proofs/deepinfer-cute-dsl/README.md)** (73 Lean modules): decodes and verifies the NVIDIA Blackwell (`sm_103a`) DeepInfer CuTe DSL kernels (`sample.rn.ptx`, 5,918 instructions; `verify.rn.ptx`, 6,853 instructions) end to end — explicit rounding hygiene, CTA scan, Philox rejection-modulo & `(seq, counter)` disjointness, 3-pass radix / Min-P filtering, signed `int64` height-tree speculative pairing (`twoLevelPair_matches_pairing_paid`), positive-weight exclusion, and adaptive FP32 layout verification.
+- **[proofs/deepinfer-triton/](proofs/deepinfer-triton/README.md)** (9 Lean modules, 9,875 LOC): decodes and verifies all 11 Blackwell (`sm_103a`, `enable_fp_fusion=False`) DeepInfer Triton kernel instantiations (`ptx_nofuse/*.ptx`), linking directly to `../../theory` (`Sampling.*`) via repo-relative Lake dependency — proving all-11 PTX hygiene (exact isolation of the sole 2 `div.full.f32` sites as explicit hypotheses), ordinary end-to-end TV bounds & positive-weight support, speculative verify target marginal preservation & both-branch positive target support, multi-round Philox disjointness, negative controls, and concrete non-vacuity witnesses.
+
+```sh
+# Build and replay the CuTe DSL white-box bundle (73 modules)
+(cd proofs/deepinfer-cute-dsl && lake exe cache get && ./check.sh)
+
+# Build and replay the Triton white-box bundle (9 modules + ../../theory)
+(cd proofs/deepinfer-triton && lake exe cache get && ./check.sh)
+```
 
 ## Check the project
 
