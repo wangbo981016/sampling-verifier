@@ -854,7 +854,26 @@ theorem empty_interval_no_commit {counts : List Nat} {r W : Nat}
   have : w = 0 := Option.some.inj (hw.symm.trans hr)
   omega
 
+/-- Exact contrast between sequential FP32 accumulation stalling and exact
+31-bit integer prefix accumulation: `0.25 + 2^(-27)` rounds back to `0.25`
+(`0x3E800000`) under IEEE-754 binary32 RNE because `2^(-27) < 0.5 * ULP(0.25)`,
+whereas in 31-bit fixed-point units `2^(-27)` has exact positive integer weight
+`16` (`1024 * 16 = 16384` with zero absorption). -/
+theorem fp32_seq_stall_vs_int_exact :
+    IsRNE 0x3E800000 ((1 : ℝ) / 4 + (1 : ℝ) / 2 ^ 27) ∧
+    Sampling.Quantization.units (2 ^ 122) = 16 ∧
+    1024 * Sampling.Quantization.units (2 ^ 122) = 16384 := by
+  have hrne : IsRNE 0x3E800000 ((1 : ℝ) / 4 + (1 : ℝ) / 2 ^ 27) := by
+    apply IsRNE.of_open_midpoints (by decide) (by decide)
+    · unfold f32Val; norm_num
+    · unfold f32Val; norm_num
+  have hu : Sampling.Quantization.units (2 ^ 122) = 16 := by
+    unfold Sampling.Quantization.units
+    decide
+  exact ⟨hrne, hu, by rw [hu]⟩
+
 #print axioms f32Units_is_Binary32Unit
+#print axioms fp32_seq_stall_vs_int_exact
 #print axioms f32Val_eq_val_units
 #print axioms f32Val_strictMono
 #print axioms IsRNE.unique

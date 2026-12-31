@@ -155,6 +155,44 @@ theorem chance_mod_cutoff {n : Nat} (g : Nat → Option Nat) (M Z : Nat)
   rw [hnum, hcut]
   exact mul_div_mul_left _ _ hqpos.ne'
 
+/-- Exact single-draw rejection-modulo retry probability bounds for `0 < Z ≤ 3_000_000_000`:
+- Over the `2^32 - 1` PTX cutoff domain, the retry rate on `[0, 2^32)` is at most
+  `Z / 2^32` (tight when `Z ∣ 2^32`) and strictly below `7 / 10` (acceptance `> 3 / 10`).
+- Over the `2^32` cutoff domain, the retry rate is strictly below `Z / 2^32`. -/
+theorem rejection_modulo_retry_bound (Z : Nat) (hZ : 0 < Z) (hcap : Z ≤ 3000000000) :
+    ((2 ^ 32 : ℝ) - (cutoff (2 ^ 32 - 1) Z : ℝ)) / 2 ^ 32 ≤ (Z : ℝ) / 2 ^ 32 ∧
+    ((2 ^ 32 : ℝ) - (cutoff (2 ^ 32 - 1) Z : ℝ)) / 2 ^ 32 < 7 / 10 ∧
+    ((2 ^ 32 : ℝ) - (cutoff (2 ^ 32) Z : ℝ)) / 2 ^ 32 < (Z : ℝ) / 2 ^ 32 := by
+  have h1 : 2 ^ 32 - cutoff (2 ^ 32 - 1) Z ≤ Z := by
+    rw [cutoff_eq_sub_mod]
+    have hm : (2 ^ 32 - 1) % Z < Z := Nat.mod_lt _ hZ
+    have hle : (2 ^ 32 - 1) % Z ≤ 2 ^ 32 - 1 := Nat.mod_le _ _
+    omega
+  have h2 : 2 ^ 32 - cutoff (2 ^ 32) Z < Z := by
+    rw [cutoff_eq_sub_mod]
+    have hm : (2 ^ 32) % Z < Z := Nat.mod_lt _ hZ
+    have hle : (2 ^ 32) % Z ≤ 2 ^ 32 := Nat.mod_le _ _
+    omega
+  have hcut1_le : cutoff (2 ^ 32 - 1) Z ≤ 2 ^ 32 := by
+    have := (positive_cut (2 ^ 32 - 1) Z hZ (by omega)).2
+    omega
+  have hcut2_le : cutoff (2 ^ 32) Z ≤ 2 ^ 32 :=
+    (positive_cut (2 ^ 32) Z hZ (by omega)).2
+  have hsub1 : (2 ^ 32 : ℝ) - (cutoff (2 ^ 32 - 1) Z : ℝ) =
+      ((2 ^ 32 - cutoff (2 ^ 32 - 1) Z : Nat) : ℝ) := by
+    rw [Nat.cast_sub hcut1_le]; norm_num
+  have hsub2 : (2 ^ 32 : ℝ) - (cutoff (2 ^ 32) Z : ℝ) =
+      ((2 ^ 32 - cutoff (2 ^ 32) Z : Nat) : ℝ) := by
+    rw [Nat.cast_sub hcut2_le]; norm_num
+  have h1r : ((2 ^ 32 - cutoff (2 ^ 32 - 1) Z : Nat) : ℝ) ≤ (Z : ℝ) := by exact_mod_cast h1
+  have h2r : ((2 ^ 32 - cutoff (2 ^ 32) Z : Nat) : ℝ) < (Z : ℝ) := by exact_mod_cast h2
+  have hZr : (Z : ℝ) ≤ 3000000000 := by exact_mod_cast hcap
+  have hden : (0 : ℝ) < (2 ^ 32 : ℝ) := by positivity
+  rw [hsub1, hsub2]
+  refine ⟨div_le_div_of_nonneg_right h1r hden.le, ?_, div_lt_div_of_pos_right h2r hden⟩
+  rw [div_lt_iff₀ hden]
+  exact lt_of_le_of_lt (le_trans h1r hZr) (by norm_num)
+
 /-! ### Unsigned 32-Bit Prefix Scans & Mass / Height Overflow Bounds -/
 
 def add32 (x y : Nat) : Nat := (x + y) % 2 ^ 32
@@ -218,6 +256,89 @@ theorem draft_positions (p q s t : Nat) (hp : p < 10000019) (hq : q < 10000019) 
 theorem outside_domain_collision :
     (10000019 : Nat) + (0 + 1) * 10000019 = 0 + (1 + 1) * 10000019 := by decide
 
+/-- Emitted target positions across multi-round speculative decode starting from
+frontier `f₀` with accepted lengths `acc`: each round emits `[f + 1, ..., f + a]`
+and advances the frontier to `f + a`. -/
+def emittedPositions : Nat → List Nat → List Nat
+  | _, [] => []
+  | f, a :: rest =>
+    (List.range a).map (fun j => f + 1 + j) ++ emittedPositions (f + a) rest
+
+/-- Draft proposal positions across multi-round speculative decode of width `W`,
+encoding `(frontier, step)` via `frontier + (step + 1) * 10000019`. -/
+def draftPositions : Nat → List Nat → Nat → List Nat
+  | _, [], _ => []
+  | f, a :: rest, W =>
+    (List.range W).map (fun s => f + (s + 1) * 10000019) ++ draftPositions (f + a) rest W
+
+private theorem emittedPositions_lower (f : Nat) (acc : List Nat) :
+    ∀ x ∈ emittedPositions f acc, f + 1 ≤ x := by
+  induction acc generalizing f with
+  | nil => simp [emittedPositions]
+  | cons a rest ih =>
+    intro x hx
+    simp only [emittedPositions, List.mem_append, List.mem_map, List.mem_range] at hx
+    rcases hx with ⟨j, _, rfl⟩ | hx
+    · omega
+    · have h := ih (f + a) x hx
+      omega
+
+theorem emittedPositions_pairwise_lt (f₀ : Nat) (acc : List Nat) :
+    (emittedPositions f₀ acc).Pairwise (· < ·) := by
+  induction acc generalizing f₀ with
+  | nil => simp [emittedPositions]
+  | cons a rest ih =>
+    simp only [emittedPositions, List.pairwise_append]
+    refine ⟨?_, ih (f₀ + a), ?_⟩
+    · rw [List.pairwise_map]
+      exact List.pairwise_lt_range.imp (by intro i j hij; omega)
+    · intro x hx y hy
+      simp only [List.mem_map, List.mem_range] at hx
+      rcases hx with ⟨j, hj, rfl⟩
+      have hlo := emittedPositions_lower (f₀ + a) rest y hy
+      omega
+
+private theorem draftPositions_decomp (f : Nat) (acc : List Nat) (W : Nat) :
+    ∀ y ∈ draftPositions f acc W,
+      ∃ f' s, f ≤ f' ∧ f' ≤ f + acc.sum ∧ y = f' + (s + 1) * 10000019 := by
+  induction acc generalizing f with
+  | nil => simp [draftPositions]
+  | cons a rest ih =>
+    intro y hy
+    simp only [draftPositions, List.mem_append, List.mem_map, List.mem_range] at hy
+    rcases hy with ⟨s, _, rfl⟩ | hy
+    · exact ⟨f, s, le_rfl, Nat.le_add_right _ _, rfl⟩
+    · obtain ⟨f', s, h1, h2, rfl⟩ := ih (f + a) y hy
+      refine ⟨f', s, by omega, ?_, rfl⟩
+      simp only [List.sum_cons]
+      omega
+
+/-- Multi-round target and draft position uniqueness: whenever every decode round
+commits at least one token (`1 ≤ a`) and total sequence length stays below the
+draft hash modulus (`f₀ + acc.sum < 10000019`), both the emitted target position
+stream and the draft proposal position stream have no duplicate positions. -/
+theorem emitted_positions_strict_mono (f₀ : Nat) (acc : List Nat) (W : Nat)
+    (hpos : ∀ a ∈ acc, 1 ≤ a) (hbound : f₀ + acc.sum < 10000019) :
+    (emittedPositions f₀ acc).Nodup ∧ (draftPositions f₀ acc W).Nodup := by
+  refine ⟨(emittedPositions_pairwise_lt f₀ acc).imp (fun h => ne_of_lt h), ?_⟩
+  induction acc generalizing f₀ with
+  | nil => simp [draftPositions]
+  | cons a rest ih =>
+    have ha : 1 ≤ a := hpos a (List.mem_cons_self ..)
+    have hrest_pos : ∀ b ∈ rest, 1 ≤ b := fun b hb => hpos b (List.mem_cons_of_mem a hb)
+    have hsum : f₀ + (a + rest.sum) < 10000019 := by simpa [List.sum_cons] using hbound
+    simp only [draftPositions, List.nodup_append]
+    refine ⟨?_, ih (f₀ + a) hrest_pos (by omega), ?_⟩
+    · exact List.Nodup.map (fun s t h => by omega) List.nodup_range
+    · intro x hx y hy hxy
+      simp only [List.mem_map, List.mem_range] at hx
+      rcases hx with ⟨s, _, rfl⟩
+      obtain ⟨f', t, hge, hle, rfl⟩ := draftPositions_decomp (f₀ + a) rest W y hy
+      have hf0 : f₀ < 10000019 := by omega
+      have hf' : f' < 10000019 := by omega
+      have heq := (draft_positions f₀ f' s t hf0 hf').mp hxy
+      omega
+
 def acceptedRun : List Bool → Nat
   | true :: rest => 1 + acceptedRun rest
   | _ => 0
@@ -239,12 +360,15 @@ theorem committed (xs : List Bool) :
 #print axioms residue
 #print axioms occurrences_mod_cutoff
 #print axioms chance_mod_cutoff
+#print axioms rejection_modulo_retry_bound
 #print axioms prefix32
 #print axioms mass_bound_3e9
 #print axioms products
 #print axioms height_range
 #print axioms slot_geometry
 #print axioms draft_positions
+#print axioms emittedPositions_pairwise_lt
+#print axioms emitted_positions_strict_mono
 #print axioms committed
 end Sampling.IntegerBounds
 end

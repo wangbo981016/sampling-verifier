@@ -43,6 +43,54 @@ theorem units_pos_iff {u : Nat} (h : Binary32Unit u) :
   unfold units
   omega
 
+/-- Exact characterization of the `2^(-31)` quantization floor: a binary32
+probability floors to zero weight if and only if its real value is strictly
+below `2^(-31)`. -/
+theorem units_eq_zero_iff {u : Nat} (h : Binary32Unit u) :
+    units u = 0 ↔ val u < (1 : ℝ) / 2 ^ 31 := by
+  have h1 : units u = 0 ↔ u < 2 ^ 118 := by
+    have hp := units_pos_iff h
+    omega
+  rw [h1]
+  unfold val
+  have hpos : (0 : ℝ) < (2 ^ 149 : ℝ) := by positivity
+  rw [div_lt_iff₀ hpos]
+  have hpow : (1 : ℝ) / 2 ^ 31 * (2 ^ 149 : ℝ) = ((2 ^ 118 : Nat) : ℝ) := by norm_num
+  rw [hpow, Nat.cast_lt]
+
+/-- Every finite binary32 probability in `[2^(-31), 10^(-7)]` maps to a strictly
+positive integer weight in `[1, 215]`, preserving full support across the
+sub-`10^(-7)` tail where clamped Gumbel-Max saturates. -/
+theorem deepinfer_tail_strictly_deeper_than_gumbel_clamp {u : Nat} (hu : Binary32Unit u)
+    (hlo : (1 : ℝ) / 2 ^ 31 ≤ val u) (hhi : val u ≤ 1 / 10000000) :
+    1 ≤ units u ∧ (units u : ℝ) ≤ 215 := by
+  have hpos : (0 : ℝ) < (2 ^ 149 : ℝ) := by positivity
+  have hu_ge : 2 ^ 118 ≤ u := by
+    unfold val at hlo
+    rw [le_div_iff₀ hpos] at hlo
+    have hpow : (1 : ℝ) / 2 ^ 31 * (2 ^ 149 : ℝ) = ((2 ^ 118 : Nat) : ℝ) := by norm_num
+    rw [hpow] at hlo
+    exact_mod_cast hlo
+  have hu_le : u * 10000000 ≤ 2 ^ 149 := by
+    unfold val at hhi
+    rw [div_le_iff₀ hpos] at hhi
+    have hmul : (u : ℝ) * 10000000 ≤ (2 ^ 149 : ℝ) := by linarith
+    exact_mod_cast hmul
+  have hq_le : u / 2 ^ 118 ≤ 215 := by
+    have h1 : (u / 2 ^ 118) * 2 ^ 118 ≤ u := Nat.div_mul_le_self u (2 ^ 118)
+    have h2 : (u / 2 ^ 118) * (2 ^ 118 * 10000000) ≤ u * 10000000 := by
+      rw [← Nat.mul_assoc]
+      exact Nat.mul_le_mul_right 10000000 h1
+    have h3 : (u / 2 ^ 118) * (2 ^ 118 * 10000000) ≤ 2 ^ 149 := le_trans h2 hu_le
+    have h4 : 2 ^ 149 < 216 * (2 ^ 118 * 10000000) := by decide
+    by_contra hgt
+    have h5 : 216 * (2 ^ 118 * 10000000) ≤ (u / 2 ^ 118) * (2 ^ 118 * 10000000) :=
+      Nat.mul_le_mul_right _ (by omega)
+    omega
+  have hpos_u : 0 < units u := (units_pos_iff hu).mpr hu_ge
+  have hle_u : units u ≤ 215 := le_trans (Nat.min_le_left _ _) hq_le
+  exact ⟨hpos_u, by exact_mod_cast hle_u⟩
+
 theorem unit_loss {x : ℝ} (hx : 0 ≤ x) (hu : x ≤ 1) :
     0 ≤ w x ∧ w x ≤ scale * x ∧ scale * x ≤ w x + 1 := by
   have hm : 1 ≤ scale := by unfold scale; norm_num
@@ -95,6 +143,8 @@ theorem tv {n : ℕ} (p : Fin n → ℝ) (hp : ∀ i, 0 ≤ p i ∧ p i ≤ 1)
 
 #print axioms predecessor
 #print axioms units_pos_iff
+#print axioms units_eq_zero_iff
+#print axioms deepinfer_tail_strictly_deeper_than_gumbel_clamp
 #print axioms tv
 end Sampling.Quantization
 end
