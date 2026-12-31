@@ -83,20 +83,24 @@ python3 -m tools.audit verify out/cpu
 
 - **实数语义与基础界**：`Sampling.CDF`、`Sampling.Filters`、`Sampling.Laws`、`Sampling.GumbelRace`、`Sampling.ExpBounds`、`Sampling.Events`——精确逆 CDF、Top-K/Top-P/Min-P/softmax、拒绝采样与 Gumbel-Max 定律、指数区间上下界，以及事件发现的极值定理。
 - **量化、选择与端到端 TV 误差预算**：`Sampling.FixedSelection`、`Sampling.TwoLevel`、`Sampling.Quantization`、`Sampling.MinP`、`Sampling.Boundaries`、`Sampling.Bridge`、`Sampling.ErrorBudget`、`Sampling.EndToEnd`、`Sampling.Packing`、`Sampling.Composition`——31 位定点量化总变差界、二进 Min-P 与阈值包络、两级分组/槽位打包，以及跨选择器的端到端 TV 误差组合定理。
-- **投机配对、整数界与自适应验证布局**：`Sampling.Pairing`、`Sampling.Marginal`、`Sampling.IntegerBounds`、`Sampling.VerifyLayout`——整数高度树投机配对与目标边际分布守恒、32/64 位整数溢出与拒绝取模均匀性界、binary32 RNE 存活率单调性、排序键前缀封闭性，以及压缩 CSR 布局双射。
+- **投机配对、整数界、自适应验证布局与多 CTA Split-V**：`Sampling.Pairing`、`Sampling.Marginal`、`Sampling.IntegerBounds`、`Sampling.VerifyLayout`、`Sampling.SplitV`——整数高度树投机配对与目标边际分布守恒、32/64 位整数溢出与拒绝取模均匀性界、binary32 RNE 存活率单调性、排序键前缀封闭性、压缩 CSR 布局双射，以及确定性多 CTA Split-V 不变量（分块求和无溢出、P 路私有化直方图合并、按组局部和等价、分块在线 softmax、带 50% `ex2.approx` 裕度的 `-22.0` 指数跳过、chunk-max 阈值剪枝、三态并列前缀等价与按行批大小无关性）。
 
 白盒算子验证后端（CUDA/PTX、Triton、Ascend 等）可直接导入 `Sampling` 或具体的 `Sampling.*` 模块，将解码后的算子行为链接到上述分布误差、整数边界与布局不变量。
 
 ## Layer-1 PTX 白盒验证套件
 
-[proofs/](proofs/) 目录收录了两套基于 Lean 4.37.0 与 [Lachesis `b8e726c`](https://github.com/builtin-pb/Lachesis/tree/b8e726c91b202bf1ec0018fac19bfa127c65c0a2) 构建的 Layer-1 PTX 白盒形式化证明：
+[proofs/](proofs/) 目录收录了三套基于 Lean 4.37.0 与 [Lachesis `b8e726c`](https://github.com/builtin-pb/Lachesis/tree/b8e726c91b202bf1ec0018fac19bfa127c65c0a2) 构建的 Layer-1 PTX 白盒形式化证明：
 
-- **[proofs/deepinfer-cute-dsl/](proofs/deepinfer-cute-dsl/README.md)**（73 个 Lean 模块）：直接解码并端到端验证 NVIDIA Blackwell（`sm_103a`）DeepInfer CuTe DSL 融合算子（`sample.rn.ptx` 5,918 条指令、`verify.rn.ptx` 6,853 条指令），覆盖显式舍入卫生边界、CTA 扫描、Philox 拒绝取模与 `(seq, counter)` 流隔离、3-pass radix / Min-P 过滤、有符号 `int64` 高度树投机配对（`twoLevelPair_matches_pairing_paid`）、正权重排除与自适应 FP32 布局验证。
+- **[proofs/deepinfer-cute-dsl/](proofs/deepinfer-cute-dsl/README.md)**（73 个 Lean 模块）：直接解码并端到端验证 NVIDIA Blackwell（`sm_103a`）DeepInfer CuTe DSL 单 CTA 融合算子（`sample.rn.ptx` 5,918 条指令、`verify.rn.ptx` 6,853 条指令），覆盖显式舍入卫生边界、CTA 扫描、Philox 拒绝取模与 `(seq, counter)` 流隔离、3-pass radix / Min-P 过滤、有符号 `int64` 高度树投机配对（`twoLevelPair_matches_pairing_paid`）、正权重排除与自适应 FP32 布局验证。
+- **[proofs/deepinfer-cute-dsl-splitv/](proofs/deepinfer-cute-dsl-splitv/README.md)**（21 个 Lean 模块）：直接解码并验证全部 12 个 Blackwell（`sm_103a`）DeepInfer CuTe DSL 确定性多 CTA Split-V 算子（`10 sample + 10 verify` 纯 CTA 启动序列，零 `grid.sync`、零 `atom.global`、`CHUNK_V = 16,384`、`S = 10` 分块、2 路 digit-0 共享内存私有化），通过相对路径直接链接 `../../theory`（`Sampling.SplitV`、`Sampling.EndToEnd`、`Sampling.Marginal`），证明全部 20 次启动的 PTX 卫生性与 Lachesis 内存隔离、3 轮直方图 `-22.0f` 跳过仅跳过质量不跳过计数、三态并列前缀等价、`part_q` 控制流后支配性、`int64` `row_offset` 无溢出（`> 2^31`）、普通采样 TV 误差界、投机验证目标边际守恒及 `rl-bitwise` 批大小与行分块无关性。
 - **[proofs/deepinfer-triton/](proofs/deepinfer-triton/README.md)**（9 个 Lean 模块，9,875 行）：直接解码并验证全部 11 个 Blackwell（`sm_103a`, `enable_fp_fusion=False`）DeepInfer Triton 算子实例化（`ptx_nofuse/*.ptx`），通过仓库内相对路径 `../../theory` 直接衔接 `Sampling.*` Layer-2 数学真值库，证明全部 11 个算子的 PTX 卫生性（精准隔离仅有的 2 处 `div.full.f32` 为显式假设）、普通采样端到端 TV 误差界与正权排除、投机校验目标边际守恒与双分支正目标权、多轮 Philox 流隔离、负例控制以及具体非空见证。
 
 ```sh
-# 编译并执行 CuTe DSL 白盒证明（73 个模块统一 leanchecker -v 重放）
+# 编译并执行单 CTA CuTe DSL 白盒证明（73 个模块统一 leanchecker -v 重放）
 (cd proofs/deepinfer-cute-dsl && lake exe cache get && ./check.sh)
+
+# 编译并执行多 CTA Split-V CuTe DSL 白盒证明（21 个模块 + ../../theory 统一 leanchecker -v 重放）
+(cd proofs/deepinfer-cute-dsl-splitv && lake exe cache get && ./check.sh)
 
 # 编译并执行 Triton 白盒证明（9 个模块 + ../../theory 统一 leanchecker -v 重放）
 (cd proofs/deepinfer-triton && lake exe cache get && ./check.sh)
