@@ -47,10 +47,12 @@ theorem unavoidable (f : Nat → Nat) : rare ≤ l1 f vocab := by
       intro h
       have lower := ih (by omega)
       rw [l1, weight, ite_eq_left (show n < rare from h)]
+      dsimp only
       omega
   have low := aux rare (Nat.le_refl _)
   unfold vocab
   rw [l1, l1]
+  dsimp only
   omega
 
 theorem no_tv_one_per_mille (f : Nat → Nat) :

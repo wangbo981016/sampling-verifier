@@ -83,6 +83,7 @@ theorem total_variation (ideal : Ideal g W D) (f : Nat → Nat) (e : Nat)
     have prev := ih (by omega)
     dsimp only at h
     rw [l1scaled, Nat.succ_mul]
+    dsimp only
     omega
 
 /-- All finite positive unnormalized rows admit the required ideal grid:

@@ -13,6 +13,7 @@ Sampling Verifier checks whether a token sampler respects its probability distri
 | Can legal draws still have a biased frequency or repeat too often? | [Check a fixed distribution at three positions](docs/streams.md) |
 | Can I discover which outcomes to test without choosing an event first? | [Learn an event and freeze it before confirmation](docs/events.md) |
 | What does a failure mean, and can I reproduce it? | [Read verdicts, choose budgets and replay recorded data](docs/validation.md) |
+| Where are the real-valued sampling laws and hardware-agnostic error bounds? | [Explore the Mathlib theory library](theory/Sampling.lean) |
 
 ## How black-box event discovery works
 
@@ -35,7 +36,7 @@ The discovery samples determine which outcomes to test. For example, Lean can se
 
 ## Start with five tokens
 
-Install [Lean and Lake](https://lean-lang.org/install/). The [toolchain file](lean-toolchain) pins Lean 4.35.0. Run the following commands at the repository root. Give each run a fresh output directory.
+Install [Lean and Lake](https://lean-lang.org/install/). The [toolchain file](lean-toolchain) pins Lean 4.37.0. Run the following commands at the repository root. Give each run a fresh output directory.
 
 ```sh
 lake build
@@ -75,6 +76,16 @@ A successful replay means the archive agrees with the recomputed results. The or
 
 For hardware runs, choose a [CUDA](plans/cuda.json) or [Ascend](plans/ascend.json) plan. The [workflow guide](docs/workflow.md) covers custom adapters, remote execution and a [blind search](plans/blind.json) that uses device feedback without solver hints. A device certificate checks the supplied observations. Proving that a compiled kernel implements a particular model is a separate obligation.
 
+## Mathlib theory library
+
+The optional [Mathlib project](theory/) (Lean 4.37.0, exported from [theory/Sampling.lean](theory/Sampling.lean)) provides a hardware-agnostic mathematical truth library for token sampling and speculative verification:
+
+- **Real-valued laws and bounds**: `Sampling.CDF`, `Sampling.Filters`, `Sampling.Laws`, `Sampling.GumbelRace`, `Sampling.ExpBounds`, `Sampling.Events` — exact inverse CDF, Top-K/Top-P/Min-P/softmax, rejection and Gumbel-Max laws, exponential interval enclosures, and event-discovery bounds.
+- **Quantization, selection and TV error budgets**: `Sampling.FixedSelection`, `Sampling.TwoLevel`, `Sampling.Quantization`, `Sampling.MinP`, `Sampling.Boundaries`, `Sampling.Bridge`, `Sampling.ErrorBudget`, `Sampling.EndToEnd`, `Sampling.Packing`, `Sampling.Composition` — 31-bit fixed-point quantization error, dyadic Min-P and threshold enclosures, strided two-level group/slot packing, and end-to-end total-variation error composition across selectors.
+- **Speculative pairing, integer bounds and adaptive verify layout**: `Sampling.Pairing`, `Sampling.Marginal`, `Sampling.IntegerBounds`, `Sampling.VerifyLayout` — height-tree speculative pairing and target-marginal preservation, 32-bit/64-bit integer and rejection-modulo uniformity bounds, binary32 RNE survival monotonicity, sort-key prefix closure, and packed CSR layout bijections.
+
+White-box kernel verification backends (CUDA/PTX, Triton, Ascend) can import `Sampling` or individual `Sampling.*` modules directly to connect decoded kernel behavior to these distributional, integer, and layout theorems.
+
 ## Check the project
 
 ```sh
@@ -83,7 +94,7 @@ For hardware runs, choose a [CUDA](plans/cuda.json) or [Ascend](plans/ascend.jso
 
 This rechecks the core Lean modules, archived witnesses and Python tests on the host. Check the test summary for skips if Z3 or PyTorch is unavailable.
 
-The optional [Mathlib project](theory/) contains the real-valued sampling laws and a proof of the exponential bounds used for logits. Prepare its cache before the first run.
+To build and replay the Mathlib theory library with `leanchecker`, prepare its cache before the first run.
 
 ```sh
 (cd theory && lake exe cache get)

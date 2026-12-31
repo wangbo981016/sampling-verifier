@@ -65,13 +65,13 @@ def InRange (u : ℝ) : Prop := 1 / 10000000 ≤ u ∧ u ≤ 1 - 1 / 16777216
 
 private theorem exp17 : (16777216 : ℝ) < exp 17 := by
   have h := pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 17
-  rw [← Real.exp_nat_mul] at h
+  rw [← Real.exp_natCast_mul] at h
   norm_num at h
   linarith
 
 private theorem exp3 : (17 : ℝ) < exp 3 := by
   have h := pow_le_pow_left₀ (by norm_num) Real.exp_one_gt_d9.le 3
-  rw [← Real.exp_nat_mul] at h
+  rw [← Real.exp_natCast_mul] at h
   norm_num at h
   linarith
 

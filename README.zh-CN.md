@@ -13,6 +13,7 @@ Sampling Verifier 检查有限精度下的采样结果是否符合目标分布�
 | 每次都返回合法 token，频率或相邻位置的重复率仍可能异常吗？ | [用固定分布检查三个位置](docs/streams.zh-CN.md) |
 | 不预先指定检查哪个 token 或结果组合，能自动发现吗？ | [学习事件，冻结后用独立样本复核](docs/events.zh-CN.md) |
 | 如何解释和复现失败？ | [判定结果、误差预算和历史数据回放](docs/validation.zh-CN.md) |
+| 实数语义下的采样定理与硬件无关误差界在哪里？ | [浏览 Mathlib 理论库](theory/Sampling.lean) |
 
 ## 黑盒验证如何自动发现偏差
 
@@ -35,7 +36,7 @@ flowchart TB
 
 ## 从五个 token 开始
 
-安装 [Lean 和 Lake](https://lean-lang.org/install/)。仓库通过[工具链文件](lean-toolchain)指定 Lean 4.35.0。请在仓库根目录运行命令，每次使用新的输出目录。
+安装 [Lean 和 Lake](https://lean-lang.org/install/)。仓库通过[工具链文件](lean-toolchain)指定 Lean 4.37.0。请在仓库根目录运行命令，每次使用新的输出目录。
 
 ```sh
 lake build
@@ -75,6 +76,16 @@ python3 -m tools.audit verify out/cpu
 
 真机验证可参考 [CUDA](plans/cuda.json) 和 [Ascend](plans/ascend.json) 配置。[工作流指南](docs/workflow.zh-CN.md)介绍自定义适配器、远程执行，以及不用求解器提示、只根据设备反馈继续探索的[盲测](plans/blind.json)。设备证书核验给定的输入和输出。编译后内核与数学模型是否等价，需要另行证明。
 
+## Mathlib 理论库
+
+可选的 [Mathlib 子项目](theory/)（Lean 4.37.0，统一入口 [theory/Sampling.lean](theory/Sampling.lean)）提供了硬件无关的采样与投机验证数学真值库：
+
+- **实数语义与基础界**：`Sampling.CDF`、`Sampling.Filters`、`Sampling.Laws`、`Sampling.GumbelRace`、`Sampling.ExpBounds`、`Sampling.Events`——精确逆 CDF、Top-K/Top-P/Min-P/softmax、拒绝采样与 Gumbel-Max 定律、指数区间上下界，以及事件发现的极值定理。
+- **量化、选择与端到端 TV 误差预算**：`Sampling.FixedSelection`、`Sampling.TwoLevel`、`Sampling.Quantization`、`Sampling.MinP`、`Sampling.Boundaries`、`Sampling.Bridge`、`Sampling.ErrorBudget`、`Sampling.EndToEnd`、`Sampling.Packing`、`Sampling.Composition`——31 位定点量化总变差界、二进 Min-P 与阈值包络、两级分组/槽位打包，以及跨选择器的端到端 TV 误差组合定理。
+- **投机配对、整数界与自适应验证布局**：`Sampling.Pairing`、`Sampling.Marginal`、`Sampling.IntegerBounds`、`Sampling.VerifyLayout`——整数高度树投机配对与目标边际分布守恒、32/64 位整数溢出与拒绝取模均匀性界、binary32 RNE 存活率单调性、排序键前缀封闭性，以及压缩 CSR 布局双射。
+
+白盒算子验证后端（CUDA/PTX、Triton、Ascend 等）可直接导入 `Sampling` 或具体的 `Sampling.*` 模块，将解码后的算子行为链接到上述分布误差、整数边界与布局不变量。
+
 ## 检查项目
 
 ```sh
@@ -83,7 +94,7 @@ python3 -m tools.audit verify out/cpu
 
 脚本在主机上复查核心 Lean 模块、归档证书和 Python 测试。如果缺少 Z3 或 PyTorch，请查看测试摘要中的跳过项。
 
-可选的 [Mathlib 子项目](theory/)包含实数语义下的采样定理，以及 logits 验证所用指数上下界的证明。首次运行前先准备缓存。
+如需编译并使用 `leanchecker` 复验 Mathlib 理论库，首次运行前先准备缓存。
 
 ```sh
 (cd theory && lake exe cache get)
