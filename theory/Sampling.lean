@@ -21,3 +21,4 @@ public import Sampling.Marginal
 public import Sampling.IntegerBounds
 public import Sampling.VerifyLayout
 public import Sampling.SplitV
+public import Sampling.AscendSplitV

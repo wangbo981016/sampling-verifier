@@ -1,0 +1,37 @@
+name = "deepinferAscendSplitV"
+version = "0.1.0"
+defaultTargets = ["DeepInferAscendSplitV"]
+
+[[require]]
+name = "sampling"
+path = "../../theory"
+
+[[require]]
+name = "lachesis"
+git = "https://github.com/builtin-pb/Lachesis.git"
+rev = "b8e726c91b202bf1ec0018fac19bfa127c65c0a2"
+subDir = "Lachesis"
+
+[[input_dir]]
+name = "ptx"
+path = "ptx"
+filter = { extension = ["ptx"] }
+text = true
+
+[[input_dir]]
+name = "ttir"
+path = "ttir"
+filter = { extension = ["ttir"] }
+text = true
+
+[[lean_lib]]
+name = "DeepInferAscendSplitV"
+allowNonModules = true
+moreLeanArgs = ["-s", "131072"]
+needs = ["ptx", "ttir"]
+globs = [
+  "AscendText.+",
+  "AscendPTX",
+  "AscendTTIR",
+  "AscendEndToEnd",
+]
